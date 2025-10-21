@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Typing Duel — Scientific Vocabulary (200, Full-Text)</title>
+<style>
+  :root{--bg:#0b1020;--panel:#121735;--ink:#e8eaf6;--muted:#9fa7e8;--brand:#5a7dfc;--ok:#32d583;--bad:#ff6b6b}
+  *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Inter,Roboto,Arial,sans-serif}
+  .app{max-width:980px;margin:0 auto;padding:22px}
+  header h1{margin:0 0 6px;font-size:26px} header .sub{margin:0 0 12px;color:var(--muted)}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+  button{background:var(--brand);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer}
+  button[disabled]{opacity:.5;cursor:not-allowed}
+  .chip{display:flex;gap:8px;align-items:center;background:#0f1636;border:1px solid #26316a;border-radius:999px;padding:8px 12px}
+  .chip input[type=number]{width:68px;background:#0a0f27;border:1px solid #2a356e;color:var(--ink);border-radius:8px;padding:6px}
+  .chip input[type=checkbox]{accent-color:var(--brand)}
+  .arena{background:var(--panel);border:1px solid #1e2652;border-radius:14px;padding:16px}
+  .row{display:flex;gap:10px;align-items:center}
+  .tag{background:#1b2356;border:1px solid #2c3472;color:#c7d1ff;border-radius:999px;padding:3px 8px;font-size:12px;font-weight:900}
+  .term{font-size:26px;font-weight:900;letter-spacing:.2px}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+  .choice{display:flex;gap:10px;background:#0b112b;border:1px solid #1c2347;border-radius:12px;padding:12px;min-height:58px}
+  .txt{font-size:18px;line-height:1.45}
+  .type{display:flex;flex-direction:column;gap:8px}
+  #inp{padding:12px 14px;border-radius:10px;border:1px solid #27305e;background:#0a0f27;color:var(--ink);font-size:18px}
+  .hint{font-size:13px;color:var(--muted)}
+  .stats{display:grid;grid-template-columns:repeat(5,auto);gap:14px;align-items:center;margin:14px 0}
+  .bar{grid-column:1/-1;background:#1a2044;border:1px solid #27305e;border-radius:999px;height:10px;overflow:hidden}
+  #bar{height:100%;width:100%;background:var(--brand);transition:width .25s linear}
+  .ok{outline:2px solid var(--ok)} .bad{outline:2px solid var(--bad)}
+  details{margin-top:12px;background:var(--panel);border:1px solid #1e2652;border-radius:12px;padding:12px}
+  textarea{width:100%;height:200px;background:#0a0f27;border:1px solid #27305e;color:var(--ink);border-radius:8px;padding:10px;font-family:ui-monospace,Consolas,monospace}
+  footer{color:#7d86d0;font-size:12px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Typing Duel — Scientific Vocabulary (200 Words, Full-Text)</h1>
+    <p class="sub">แสดงคำอังกฤษ → มีช้อยส์ไทย A/B → <b>พิมพ์ข้อความของช้อยส์ที่ถูกต้อง</b> แล้วกด Enter • ออฟไลน์ 100%</p>
+  </header>
+
+  <div class="controls">
+    <button id="start">Start</button>
+    <button id="next" disabled>Next</button>
+    <label class="chip">Time (sec) <input id="limit" type="number" min="15" max="300" step="5" value="90"></label>
+    <label class="chip"><input id="strict" type="checkbox"> Strict (เว้นวรรค/วรรณยุกต์ต้องเป๊ะ)</label>
+    <label class="chip"><input id="showAns" type="checkbox" checked> เฉลยทันทีเมื่อผิด</label>
+    <button id="swap">TH→EN</button>
+  </div>
+
+  <section class="arena">
+    <div class="row">
+      <div class="tag" id="tag">EN</div>
+      <div class="term" id="term">—</div>
+    </div>
+    <div class="choices">
+      <div class="choice"><div class="tag">A</div><div class="txt" id="A">—</div></div>
+      <div class="choice"><div class="tag">B</div><div class="txt" id="B">—</div></div>
+    </div>
+    <div class="type">
+      <input id="inp" type="text" placeholder="พิมพ์ข้อความของช้อยส์ที่ถูกต้อง แล้วกด Enter" disabled autocomplete="off">
+      <div class="hint" id="hint">กด Start เพื่อเริ่ม (พิมพ์ข้อความเต็ม)</div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div>Score: <b id="score">0</b></div>
+    <div>Streak: <b id="streak">0</b></div>
+    <div>Accuracy: <b id="acc">100%</b></div>
+    <div>WPM: <b id="wpm">0</b></div>
+    <div>Time Left: <b id="left">90</b>s</div>
+    <div class="bar"><div id="bar"></div></div>
+  </section>
+
+  <details>
+    <summary>อัปโหลด/แก้ไขชุดคำศัพท์ (วาง JSON แล้วกด Load) • รองรับทั้งแบบกำหนดช้อยส์เอง หรือให้ระบบสุ่มช้อยส์ผิดอัตโนมัติ</summary>
+    <p>โครงสร้างหนึ่งข้อ: <code>{"en":"increase","th":"เพิ่มขึ้น","choiceA":"เพิ่มขึ้น","choiceB":"ลดลง","correct":"A"}</code></p>
+    <textarea id="json"></textarea>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button id="load">Load</button>
+      <button id="save">Download JSON</button>
+    </div>
+  </details>
+
+  <footer>Prototype by your nerdy AI mentor • แหล่งอ้างอิงคำศัพท์หลัก: Academic Word List, แนวเขียนงานวิทยาศาสตร์มาตรฐาน</footer>
+</div>
+
+<script>
+(function(){
+  // ====== DATASET (200 ข้อ) ======
+  // หมายเหตุ: ถ้า choiceA/choiceB/correct ไม่ระบุ ระบบจะสุ่มช้อยส์ผิดให้เองจากรายการอื่น
+  let ITEMS = [
+    {"en":"include","th":"รวมถึง"},
+    {"en":"maintain","th":"รักษาไว้"},
+    {"en":"increase","th":"เพิ่มขึ้น","choiceA":"เพิ่มขึ้น","choiceB":"ลดลง","correct":"A"},
+    {"en":"decrease","th":"ลดลง","choiceA":"เพิ่มขึ้น","choiceB":"ลดลง","correct":"B"},
+    {"en":"indicate","th":"บ่งชี้"},
+    {"en":"suggest","th":"ชี้แนะ"},
+    {"en":"demonstrate","th":"แสดงให้เห็น"},
+    {"en":"reveal","th":"เปิดเผย"},
+    {"en":"determine","th":"ระบุ"},
+    {"en":"assess","th":"ประเมิน"},
+    {"en":"evaluate","th":"ประเมินค่า"},
+    {"en":"confirm","th":"ยืนยัน"},
+    {"en":"obtain","th":"ได้รับ"},
+    {"en":"achieve","th":"บรรลุ"},
+    {"en":"conduct","th":"ดำเนินการ"},
+    {"en":"perform","th":"ปฏิบัติ"},
+    {"en":"contain","th":"บรรจุ"},
+    {"en":"consist of","th":"ประกอบด้วย"},
+    {"en":"express","th":"แสดงออก"},
+    {"en":"derive from","th":"ได้มาจาก"},
+    {"en":"represent","th":"แสดงถึง"},
+    {"en":"associate","th":"เชื่อมโยง"},
+    {"en":"correlate","th":"มีความสัมพันธ์"},
+    {"en":"involve","th":"เกี่ยวข้อง"},
+    {"en":"affect","th":"มีผลต่อ"},
+    {"en":"effect","th":"ผลกระทบ","choiceA":"ผลกระทบ","choiceB":"ส่งผล","correct":"A"},
+    {"en":"cause","th":"ก่อให้เกิด"},
+    {"en":"result in","th":"ส่งผลให้"},
+    {"en":"result from","th":"เกิดจาก"},
+    {"en":"account for","th":"อธิบายเหตุผล"},
+    {"en":"contribute to","th":"มีส่วนทำให้"},
+    {"en":"lead to","th":"นำไปสู่"},
+    {"en":"prevent","th":"ป้องกัน"},
+    {"en":"promote","th":"ส่งเสริม"},
+    {"en":"enhance","th":"เพิ่มพูน"},
+    {"en":"reduce","th":"ลดลง"},
+    {"en":"suppress","th":"กดทับ"},
+    {"en":"inhibit","th":"ยับยั้ง"},
+    {"en":"activate","th":"กระตุ้นให้ทำงาน"},
+    {"en":"induce","th":"กระตุ้นให้เกิด"},
+    {"en":"attenuate","th":"ทำให้แผ่วลง"},
+    {"en":"ameliorate","th":"ทำให้ดีขึ้น"},
+    {"en":"impair","th":"ทำให้เสื่อม"},
+    {"en":"disrupt","th":"รบกวน"},
+    {"en":"modulate","th":"ปรับให้เหมาะ"},
+    {"en":"mediate","th":"เป็นตัวกลาง"},
+    {"en":"facilitate","th":"อำนวยความสะดวก"},
+    {"en":"trigger","th":"จุดกระตุ้น"},
+    {"en":"elicit","th":"กระตุ้นให้เกิด"},
+    {"en":"exacerbate","th":"ทำให้รุนแรงขึ้น"},
+    {"en":"alleviate","th":"บรรเทา"},
+    {"en":"initiate","th":"เริ่มต้น"},
+    {"en":"terminate","th":"สิ้นสุด"},
+    {"en":"accumulate","th":"สะสม"},
+    {"en":"eliminate","th":"กำจัด"},
+    {"en":"excrete","th":"ขับออก"},
+    {"en":"absorb","th":"ดูดซึม"},
+    {"en":"distribute","th":"กระจาย"},
+    {"en":"metabolize","th":"เผาผลาญ"},
+    {"en":"bind","th":"จับยึด"},
+    {"en":"release","th":"ปล่อย"},
+    {"en":"uptake","th":"การรับเข้า"},
+    {"en":"clearance","th":"การขจัด"},
+    {"en":"half-life","th":"ครึ่งชีวิต"},
+    {"en":"exposure","th":"การสัมผัส"},
+    {"en":"outcome","th":"ผลลัพธ์"},
+    {"en":"endpoint","th":"ตัวชี้วัดสุดท้าย"},
+    {"en":"baseline","th":"ค่าพื้นฐาน"},
+    {"en":"threshold","th":"ค่าขีดเริ่ม"},
+    {"en":"range","th":"ช่วง"},
+    {"en":"mean","th":"ค่าเฉลี่ย"},
+    {"en":"median","th":"มัธยฐาน"},
+    {"en":"variance","th":"ความแปรปรวน"},
+    {"en":"deviation","th":"ส่วนเบี่ยงเบน"},
+    {"en":"correlation","th":"สหสัมพันธ์"},
+    {"en":"significant","th":"มีนัยสำคัญ"},
+    {"en":"non-significant","th":"ไม่มีนัยสำคัญ"},
+    {"en":"robust","th":"มั่นคง"},
+    {"en":"reliable","th":"เชื่อถือได้"},
+    {"en":"valid","th":"ถูกต้องตามหลัก"},
+    {"en":"feasible","th":"เป็นไปได้"},
+    {"en":"optimal","th":"เหมาะที่สุด"},
+    {"en":"sufficient","th":"เพียงพอ"},
+    {"en":"insufficient","th":"ไม่เพียงพอ"},
+    {"en":"consistent","th":"สอดคล้อง"},
+    {"en":"inconsistent","th":"ไม่สอดคล้อง"},
+    {"en":"comparable","th":"เทียบเคียงได้"},
+    {"en":"distinct","th":"แตกต่างชัด"},
+    {"en":"similar","th":"คล้ายกัน"},
+    {"en":"heterogeneous","th":"หลากหลาย"},
+    {"en":"homogeneous","th":"เป็นเนื้อเดียว"},
+    {"en":"cumulative","th":"สะสมรวม"},
+    {"en":"incremental","th":"เพิ่มทีละน้อย"},
+    {"en":"substantial","th":"มากมาย"},
+    {"en":"marginal","th":"เล็กน้อย"},
+    {"en":"primary","th":"หลัก"},
+    {"en":"secondary","th":"รอง"},
+    {"en":"subsequent","th":"ถัดมา"},
+    {"en":"prior","th":"ก่อนหน้า"},
+    {"en":"previous","th":"ก่อนหน้านี้"},
+    {"en":"concurrent","th":"พร้อมกัน"},
+    {"en":"ongoing","th":"กำลังดำเนิน"},
+    {"en":"prospective","th":"ไปข้างหน้า"},
+    {"en":"retrospective","th":"ย้อนหลัง"},
+    {"en":"randomized","th":"สุ่มแบ่ง"},
+    {"en":"controlled","th":"มีกลุ่มควบคุม"},
+    {"en":"blinded","th":"ปกปิดข้อมูล"},
+    {"en":"cohort","th":"กลุ่มตามติด"},
+    {"en":"case-control","th":"ผู้ป่วย-ควบคุม"},
+    {"en":"cross-sectional","th":"ตัดขวาง"},
+    {"en":"longitudinal","th":"ตามระยะยาว"},
+    {"en":"protocol","th":"ระเบียบวิธี"},
+    {"en":"criteria","th":"เกณฑ์"},
+    {"en":"eligibility","th":"คุณสมบัติเข้าได้"},
+    {"en":"exclusion","th":"ข้อยกเว้น"},
+    {"en":"allocation","th":"การจัดสรร"},
+    {"en":"adherence","th":"การยึดตาม"},
+    {"en":"compliance","th":"การปฏิบัติตาม"},
+    {"en":"withdrawal","th":"ถอนออก"},
+    {"en":"dropout","th":"หลุดจากการศึกษา"},
+    {"en":"enroll","th":"ลงทะเบียน"},
+    {"en":"recruit","th":"รับเข้าการศึกษา"},
+    {"en":"exposure group","th":"กลุ่มสัมผัส"},
+    {"en":"control group","th":"กลุ่มควบคุม"},
+    {"en":"placebo","th":"ยาหลอก"},
+    {"en":"dose","th":"ขนาดยา"},
+    {"en":"loading dose","th":"ขนาดเริ่ม"},
+    {"en":"maintenance dose","th":"ขนาดคงระดับ"},
+    {"en":"frequency","th":"ความถี่"},
+    {"en":"duration","th":"ระยะเวลา"},
+    {"en":"route","th":"ทางให้ยา"},
+    {"en":"oral","th":"ทางปาก"},
+    {"en":"intravenous","th":"หลอดเลือดดำ"},
+    {"en":"subcutaneous","th":"ใต้ผิวหนัง"},
+    {"en":"adverse event","th":"เหตุไม่พึงประสงค์"},
+    {"en":"side effect","th":"ผลข้างเคียง"},
+    {"en":"tolerability","th":"ความทนได้"},
+    {"en":"efficacy","th":"ประสิทธิผล"},
+    {"en":"effectiveness","th":"ประสิทธิผลจริง"},
+    {"en":"safety","th":"ความปลอดภัย"},
+    {"en":"risk","th":"ความเสี่ยง"},
+    {"en":"benefit","th":"ประโยชน์"},
+    {"en":"trade-off","th":"แลกได้เสีย"},
+    {"en":"mechanism","th":"กลไก"},
+    {"en":"pathway","th":"ทางเดินสัญญาณ"},
+    {"en":"target","th":"เป้าหมาย"},
+    {"en":"receptor","th":"ตัวรับ"},
+    {"en":"agonist","th":"ตัวกระตุ้น"},
+    {"en":"antagonist","th":"ตัวยับยั้ง"},
+    {"en":"substrate","th":"สารตั้งต้น"},
+    {"en":"inhibitor","th":"ตัวยับยั้ง"},
+    {"en":"activator","th":"ตัวกระตุ้น"},
+    {"en":"mutation","th":"การกลายพันธุ์"},
+    {"en":"expression","th":"การแสดงออก"},
+    {"en":"upregulation","th":"เพิ่มการแสดงออก"},
+    {"en":"downregulation","th":"ลดการแสดงออก"},
+    {"en":"localization","th":"ตำแหน่งเฉพาะ"},
+    {"en":"distribution","th":"การกระจาย"},
+    {"en":"metabolism","th":"การเผาผลาญ"},
+    {"en":"excretion","th":"การขับออก"},
+    {"en":"transport","th":"ขนส่ง"},
+    {"en":"permeability","th":"การผ่านทะลุ"},
+    {"en":"bioavailability","th":"ชีวปริมาณออกฤทธิ์"},
+    {"en":"bioequivalence","th":"ความเท่าเทียมชีวภาพ"},
+    {"en":"potency","th":"ความแรง"},
+    {"en":"tolerance","th":"ความทนยา"},
+    {"en":"dependence","th":"การพึ่งพา"},
+    {"en":"sensitivity","th":"ความไว"},
+    {"en":"specificity","th":"ความจำเพาะ"},
+    {"en":"predictive value","th":"ค่าทำนาย"},
+    {"en":"prognostic","th":"พยากรณ์โรค"},
+    {"en":"diagnostic","th":"วินิจฉัย"},
+    {"en":"predict","th":"ทำนาย"},
+    {"en":"estimate","th":"ประมาณค่า"},
+    {"en":"approximate","th":"คร่าว ๆ"},
+    {"en":"quantify","th":"วัดปริมาณ"},
+    {"en":"qualify","th":"จำกัดความ"},
+    {"en":"characterize","th":"บ่งลักษณะ"},
+    {"en":"validate","th":"ตรวจยืนยัน"},
+    {"en":"replicate","th":"ทำซ้ำ"},
+    {"en":"reproduce","th":"ทำซ้ำได้"},
+    {"en":"generalize","th":"ประยุกต์กว้าง"},
+    {"en":"extrapolate","th":"คาดเกินข้อมูล"},
+    {"en":"highlight","th":"เน้นย้ำ"},
+    {"en":"emphasize","th":"เน้น"},
+    {"en":"address","th":"จัดการประเด็น"},
+    {"en":"acknowledge","th":"ยอมรับ"},
+    {"en":"clarify","th":"ชี้แจง"},
+    {"en":"justify","th":"ให้เหตุผลรองรับ"},
+    {"en":"interpret","th":"ตีความ"},
+    {"en":"assume","th":"สมมติ"},
+    {"en":"hypothesize","th":"ตั้งสมมติฐาน"},
+    {"en":"theorize","th":"ตั้งทฤษฎี"},
+    {"en":"imply","th":"บอกเป็นนัย"},
+    {"en":"suggestive of","th":"ส่อว่า"},
+    {"en":"consistent with","th":"สอดคล้องกับ"},
+    {"en":"contrary to","th":"ตรงข้ามกับ"},
+    {"en":"despite","th":"แม้ว่า"},
+    {"en":"whereas","th":"ขณะที่"},
+    {"en":"therefore","th":"ดังนั้น"},
+    {"en":"however","th":"อย่างไรก็ตาม"},
+    {"en":"moreover","th":"ยิ่งกว่านั้น"},
+    {"en":"furthermore","th":"นอกจากนี้"},
+    {"en":"consequently","th":"ผลคือ"},
+    {"en":"notably","th":"โดดเด่น"},
+    {"en":"approximately","th":"ประมาณ"},
+    {"en":"subsequently","th":"ต่อมา"},
+    {"en":"collectively","th":"โดยรวม"},
+    {"en":"respectively","th":"ตามลำดับ"},
+    {"en":"primarily","th":"โดยหลัก"},
+    {"en":"largely","th":"โดยมาก"},
+    {"en":"partially","th":"บางส่วน"},
+    {"en":"nearly","th":"เกือบ"},
+    {"en":"rarely","th":"นาน ๆ ครั้ง"},
+    {"en":"frequently","th":"บ่อยครั้ง"},
+    {"en":"commonly","th":"โดยทั่วไป"},
+    {"en":"typically","th":"ตามปกติ"},
+    {"en":"notwithstanding","th":"แม้กระนั้น"},
+    {"en":"overall","th":"โดยภาพรวม"},
+    {"en":"ultimately","th":"ท้ายที่สุด"},
+    {"en":"initially","th":"เริ่มแรก"},
+    {"en":"previously","th":"ก่อนหน้านี้"},
+    {"en":"currently","th":"ปัจจุบัน"},
+    {"en":"substantially","th":"อย่างมาก"},
+    {"en":"minimally","th":"เล็กน้อยที่สุด"},
+    {"en":"approximately equal","th":"ใกล้เคียงกัน"},
+    {"en":"proportion","th":"สัดส่วน"},
+    {"en":"ratio","th":"อัตราส่วน"},
+    {"en":"rate","th":"อัตรา"},
+    {"en":"risk ratio","th":"อัตราส่วนเสี่ยง"},
+    {"en":"odds ratio","th":"อัตราส่วนโอดส์"},
+    {"en":"hazard ratio","th":"อัตราอันตราย"},
+    {"en":"confidence interval","th":"ช่วงความเชื่อมั่น"},
+    {"en":"p-value","th":"ค่าพี"},
+    {"en":"adjust","th":"ปรับ"},
+    {"en":"control for","th":"ควบคุมตัวแปร"},
+    {"en":"confounder","th":"ตัวกวน"},
+    {"en":"bias","th":"อคติ"},
+    {"en":"variance explained","th":"ส่วนอธิบาย"},
+    {"en":"model fit","th":"ความพอดีของแบบ"},
+    {"en":"overfit","th":"ฟิตเกิน"},
+    {"en":"underfit","th":"ฟิตไม่พอ"},
+    {"en":"train","th":"ฝึกแบบจำลอง"},
+    {"en":"validate set","th":"ชุดตรวจยืนยัน"},
+    {"en":"test set","th":"ชุดทดสอบ"},
+    {"en":"sensitivity analysis","th":"วิเคราะห์ความไว"},
+    {"en":"subgroup analysis","th":"วิเคราะห์กลุ่มย่อย"}
+  ];
+
+  // ====== UTILITIES ======
+  const $ = s=>document.querySelector(s);
+  const norm = s=>s.replace(/\s+/g,' ').trim();
+  const eq = (a,b,strict)=> strict? a===b :
+    norm(a).toLowerCase().replace(/[–—]/g,'-') === norm(b).toLowerCase().replace(/[–—]/g,'-');
+  const pick = a=>a[Math.floor(Math.random()*a.length)];
+
+  // ====== STATE ======
+  let flip=false; // false: EN->TH (ตามคำสั่งปอม), true: TH->EN (สลับได้ถ้าอยาก)
+  let playing=false, q=null, score=0, streak=0, total=0, wrong=0, typed=0;
+  let tLeft=90, tTot=90, tStart=0, tId=null;
+
+  // ====== UI ======
+  const elStart=$("#start"), elNext=$("#next"), elInp=$("#inp"), elTerm=$("#term");
+  const elA=$("#A"), elB=$("#B"), elHint=$("#hint"), elScore=$("#score"), elStreak=$("#streak");
+  const elAcc=$("#acc"), elWpm=$("#wpm"), elLeft=$("#left"), elBar=$("#bar");
+  const elStrict=$("#strict"), elShow=$("#showAns"), elLimit=$("#limit"), elTag=$("#tag");
+
+  $("#swap").addEventListener("click", ()=>{ flip=!flip; elTag.textContent = flip? "TH":"EN"; if(playing) renderQ(); });
+
+  // ====== CORE ======
+  function buildQuestion(){
+    const base = ITEMS;
+    const item = pick(base);
+    const prompt = flip? item.th : item.en;
+
+    // ถ้ากำหนดช้อยส์มาเอง ใช้เลย
+    let A = item.choiceA, B = item.choiceB, correct = item.correct;
+    if(!A || !B || !correct){
+      // สร้างช้อยส์อัตโนมัติ: คำตอบถูก = แปลที่ตรง, คำผิด = แปลของคำอื่น
+      const correctText = flip? item.en : item.th;
+      let wrongText;
+      // เลือกคำอื่นที่ไม่ซ้ำ
+      let other;
+      do { other = pick(base); } while((flip?other.en:other.th) === correctText);
+      wrongText = flip? other.en : other.th;
+      // สุ่มตำแหน่งถูก
+      if(Math.random()<0.5){ A = correctText; B = wrongText; correct = "A"; }
+      else { A = wrongText; B = correctText; correct = "B"; }
+    } else {
+      // หาก flip TH->EN ให้สลับช้อยส์เป็น EN
+      if(flip){
+        // ในกรณีที่กำหนดช้อยส์ไทยไว้ จะใช้คำอังกฤษจริง ๆ เป็นคำตอบถูก และสุ่มคำอังกฤษอื่นเป็นช้อยส์ผิด
+        const correctText = item.en;
+        let wrongCand;
+        do { wrongCand = pick(base).en; } while(wrongCand===correctText);
+        if(Math.random()<0.5){ A = correctText; B = wrongCand; correct="A";}
+        else { A = wrongCand; B = correctText; correct="B";}
+      }
+    }
+    return {prompt, A, B, correct, answer: (correct==="A"?A:B)};
+  }
+
+  function start(){
+    playing=true; score=streak=total=wrong=typed=0;
+    tTot = Math.max(15, Math.min(300, parseInt(elLimit.value)||90));
+    tLeft=tTot; tStart=Date.now();
+    elStart.disabled=true; elNext.disabled=false; elInp.disabled=false; elInp.value=""; elInp.focus();
+    clearInterval(tId);
+    tId=setInterval(()=>{
+      tLeft--; elLeft.textContent=tLeft; elBar.style.width=(tLeft/tTot*100)+"%";
+      const mins=(Date.now()-tStart)/60000; const w = Math.round((typed/5)/(mins||1e-9));
+      elWpm.textContent = isFinite(w)? w:0;
+      if(tLeft<=0) end();
+    },1000);
+    ask();
+  }
+  function end(){
+    playing=false; clearInterval(tId);
+    elInp.disabled=true; elNext.disabled=true; elStart.disabled=false;
+    elHint.textContent="หมดเวลา! กด Start เพื่อเล่นใหม่";
+  }
+  function ask(){
+    q = buildQuestion();
+    renderQ();
+  }
+  function renderQ(){
+    elTag.textContent = flip? "TH":"EN";
+    elTerm.textContent = q.prompt;
+    elA.textContent = q.A;
+    elB.textContent = q.B;
+    elInp.value=""; elInp.classList.remove("ok","bad");
+    elHint.textContent = "พิมพ์ข้อความของช้อยส์ที่ถูกต้อง แล้วกด Enter";
+    elInp.focus();
+  }
+  function check(){
+    if(!playing||!q) return;
+    const v = elInp.value;
+    typed += v.length; total++;
+    const isA = eq(v,q.A,elStrict.checked);
+    const isB = eq(v,q.B,elStrict.checked);
+    const picked = isA ? "A" : (isB ? "B" : null);
+    if(!picked){
+      wrong++; streak=0; elInp.classList.remove("ok"); elInp.classList.add("bad");
+      elHint.textContent = elShow.checked ? ("ยังไม่ตรง — เฉลย: "+q.answer) : "ยังไม่ตรง — ลองใหม่";
+      update(); return;
+    }
+    if(picked===q.correct){
+      score += 100; streak++; elInp.classList.remove("bad"); elInp.classList.add("ok");
+      elHint.textContent = "ถูกต้อง! ▶ ไปต่อ";
+      update(); ask();
+    } else {
+      wrong++; streak=0; score=Math.max(0,score-50);
+      elInp.classList.remove("ok"); elInp.classList.add("bad");
+      elHint.textContent = "ผิด! เฉลย: " + q.answer;
+      update();
+    }
+  }
+  function update(){
+    const acc = total? Math.max(0, Math.round(100*(total-wrong)/total)) : 100;
+    elScore.textContent=score; elStreak.textContent=streak; elAcc.textContent=acc+"%";
+    const mins=(Date.now()-tStart)/60000; const w = Math.round((typed/5)/(mins||1e-9));
+    elWpm.textContent = isFinite(w)? w:0;
+  }
+
+  // ====== EVENTS ======
+  $("#start").addEventListener("click", start);
+  $("#next").addEventListener("click", ()=> playing && ask());
+  $("#inp").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); check(); } });
+
+  // ====== JSON I/O ======
+  const elJson=$("#json"), elLoad=$("#load"), elSave=$("#save");
+  function prefill(){ elJson.value = JSON.stringify(ITEMS, null, 2); }
+  prefill();
+  elLoad.addEventListener("click", ()=>{
+    try{
+      const data = JSON.parse(elJson.value);
+      if(!Array.isArray(data)) throw new Error("ต้องเป็น array ของคำถาม");
+      const cleaned = data.map(x=>{
+        if(!x || typeof x.en!=="string" || typeof x.th!=="string") throw new Error("แต่ละข้อควรมี en และ th");
+        const o = {en: x.en.trim(), th: x.th.trim()};
+        if(typeof x.choiceA==="string" && typeof x.choiceB==="string" && (x.correct==="A" || x.correct==="B")){
+          o.choiceA = x.choiceA.trim(); o.choiceB = x.choiceB.trim(); o.correct = x.correct;
+        }
+        return o;
+      });
+      ITEMS = cleaned; alert("โหลดคำศัพท์สำเร็จ: "+ITEMS.length+" ข้อ");
+      if(playing) ask();
+    }catch(err){ alert("โหลดไม่สำเร็จ: "+err.message); }
+  });
+  elSave.addEventListener("click", ()=>{
+    const blob = new Blob([JSON.stringify(ITEMS,null,2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob); const a=document.createElement("a");
+    a.href=url; a.download="scientific_vocab_200.json"; a.click(); URL.revokeObjectURL(url);
+  });
+})();
+</script>
+</body>
+</html>
